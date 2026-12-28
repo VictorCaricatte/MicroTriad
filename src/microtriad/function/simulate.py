@@ -102,7 +102,7 @@ def simulate_function(
             if hidden_focal
             else []
         )
-        rest = [j for j in rng.permutation(n_taxa) if j not in order]
+        rest = [int(j) for j in rng.permutation(n_taxa) if j not in order]
         hidden[(order + rest)[:hidden_taxa]] = True
     length = rng.uniform(0.5, 3.0, n_functions)
     scale = 0.02

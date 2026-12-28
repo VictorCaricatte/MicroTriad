@@ -1494,6 +1494,16 @@ The four static figures were redrawn after a review against charting practice
 
 The figures change only in drawing; no table changed.
 
+A first look at the Atacama network through the rebuilt QIIME 2 image showed
+three defects, fixed the same day: a label could cover another node (labels
+now avoid every node but their own and try four positions, right, left, above
+and below, before being left out); a long name lost its identifier when cut
+(the name is now shortened and the identifier kept, "Brachymonas denitrif…
+(dc8a2f47)"); and in the PNG legends the dash patterns, which matplotlib
+scales with the line width, were longer than the legend key, so the
+dash-dot line of `indeterminate` looked solid (thinner keys, longer legend
+handles). Every case study was run again to redraw its figures.
+
 ### D66. Prediction repeated over fold assignments
 
 Open question 11 (D63): with few blocks, the prediction result depended on

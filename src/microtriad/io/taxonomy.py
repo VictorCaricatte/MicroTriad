@@ -74,7 +74,14 @@ def _deepest(lineage: str) -> str:
 
 def short_name(name: str, limit: int = 32) -> str:
     text = _deepest(name) if ";" in name else name
-    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+    if len(text) <= limit:
+        return text
+    # A trailing identifier, as in "Name (1a2b3c4d)", tells taxa apart: shorten the name.
+    head, sep, tail = text.rpartition(" (")
+    if sep and tail.endswith(")") and "(" not in tail and len(tail) + 2 < limit - 4:
+        keep = limit - len(tail) - 3
+        return head[:keep].rstrip() + "… (" + tail
+    return text[: limit - 1].rstrip() + "…"
 
 
 def _readable(feature: str, name: str) -> bool:

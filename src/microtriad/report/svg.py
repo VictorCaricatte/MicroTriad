@@ -459,26 +459,58 @@ def spring_layout(n: int, edges: Sequence[tuple[int, int]], *, iters: int = 300,
     return pos
 
 
+Box = tuple[float, float, float, float]
+
+
+def label_is_free(
+    box: Box, boxes: Sequence[Box], nodes: Sequence[tuple[float, float, float]], own: int
+) -> bool:
+    """True when a label box overlaps no other label and no node but its own."""
+    if any(not (box[2] < b[0] or box[0] > b[2] or box[3] < b[1] or box[1] > b[3]) for b in boxes):
+        return False
+    for k, (nx, ny, nr) in enumerate(nodes):
+        if k == own:
+            continue
+        dx = nx - min(max(nx, box[0]), box[2])
+        dy = ny - min(max(ny, box[1]), box[3])
+        if dx * dx + dy * dy < (nr + 1) ** 2:
+            return False
+    return True
+
+
 def place_labels(
     candidates: Sequence[tuple[float, float, float, str]],
     size: float,
-    bounds: tuple[float, float, float, float],
+    bounds: Box,
+    nodes: Sequence[tuple[float, float, float]] = (),
 ) -> list[tuple[float, float, str, str]]:
+    """Greedy label placement: right of the node, left, above, then below.
+
+    Returns (x, centre y, text-anchor, text). A label is skipped when every
+    position would overlap a label already placed, a node other than its own
+    (``nodes``: centre and radius of every node) or leave ``bounds``.
+    """
     x0, y0, x1, y1 = bounds
-    boxes: list[tuple[float, float, float, float]] = []
+    boxes: list[Box] = []
     placed = []
+    centres = {(round(nx, 3), round(ny, 3)): k for k, (nx, ny, _) in enumerate(nodes)}
     for cx, cy, r, text in candidates:
+        own = centres.get((round(cx, 3), round(cy, 3)), -1)
         w, h = text_width(text, size), size * 1.2
-        for anchor, left in (("start", cx + r + 3), ("end", cx - r - 3 - w)):
-            box = (left - 2, cy - h / 2 - 1, left + w + 2, cy + h / 2 + 1)
+        above = cy - r - 2 - h / 2
+        below = cy + r + 2 + h / 2
+        options = (
+            ("start", cx + r + 3, cy, cx + r + 3),
+            ("end", cx - r - 3 - w, cy, cx - r - 3),
+            ("middle", cx - w / 2, above, cx),
+            ("middle", cx - w / 2, below, cx),
+        )
+        for anchor, left, ty, tx in options:
+            box = (left - 2, ty - h / 2 - 1, left + w + 2, ty + h / 2 + 1)
             inside = box[0] >= x0 and box[2] <= x1 and box[1] >= y0 and box[3] <= y1
-            free = all(
-                box[2] < b[0] or box[0] > b[2] or box[3] < b[1] or box[1] > b[3] for b in boxes
-            )
-            if inside and free:
+            if inside and label_is_free(box, boxes, nodes, own):
                 boxes.append(box)
-                tx = cx + r + 3 if anchor == "start" else cx - r - 3
-                placed.append((tx, cy, anchor, text))
+                placed.append((tx, ty, anchor, text))
                 break
     return placed
 
@@ -549,24 +581,18 @@ def _network_panel(
         i, j = pairs[k]
         degree[i] += 1
         degree[j] += 1
+    radii = [(1.6 if focus else 2.4) + min(d, 12) * (0.3 if focus else 0.4) for d in degree]
     for k, node in enumerate(used):
-        r = (1.6 if focus else 2.4) + min(degree[k], 12) * (0.3 if focus else 0.4)
+        r = radii[k]
         out.append(
             f"<circle class='mt-fn mt-ring' cx='{px[k]:.1f}' cy='{py[k]:.1f}' r='{r:.1f}' "
             f"stroke-width='1'>{_tip(f'{_node_label(names, node)}: {degree[k]} edge(s)')}"
             "</circle>"
         )
-    hubs = [k for k in np.argsort(-degree, kind="stable")[:labels] if degree[k] > 0]
-    cands = [
-        (
-            float(px[k]),
-            float(py[k]),
-            (1.6 if focus else 2.4) + min(degree[k], 12) * (0.3 if focus else 0.4),
-            _node_label(names, used[k]),
-        )
-        for k in hubs
-    ]
-    for tx, ty, anchor, text in place_labels(cands, 11, box):
+    hubs = [int(k) for k in np.argsort(-degree, kind="stable")[:labels] if degree[k] > 0]
+    cands = [(float(px[k]), float(py[k]), radii[k], _node_label(names, used[k])) for k in hubs]
+    nodes = [(float(px[k]), float(py[k]), radii[k]) for k in range(len(used))]
+    for tx, ty, anchor, text in place_labels(cands, 11, box, nodes):
         out.append(
             f"<text class='mt-ink mt-halo' x='{tx:.1f}' y='{ty + 4:.1f}' font-size='11' "
             f"text-anchor='{anchor}'>{escape(text)}</text>"

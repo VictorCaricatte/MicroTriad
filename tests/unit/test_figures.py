@@ -28,6 +28,22 @@ def test_short_name_keeps_the_deepest_informative_rank_and_truncates():
     assert short_name("ASV_17") == "ASV_17"
     long = short_name("x;" + "A" * 50, limit=20)
     assert len(long) == 20 and long.endswith("…")
+    named = short_name("Brachymonas denitrificans (dc8a2b1f)")
+    assert len(named) == 32 and named.endswith("… (dc8a2b1f)")
+
+
+def test_labels_do_not_cover_other_nodes():
+    # A label right of node 0 would cover node 1; it goes left instead.
+    nodes = [(100.0, 100.0, 3.0), (140.0, 100.0, 3.0)]
+    placed = svg.place_labels([(100.0, 100.0, 3.0, "long label")], 11, (0, 0, 400, 300), nodes)
+    assert placed[0][2] == "end"
+    # Nodes on both sides: the label goes above the node.
+    nodes.append((60.0, 100.0, 3.0))
+    placed = svg.place_labels([(100.0, 100.0, 3.0, "long label")], 11, (0, 0, 400, 300), nodes)
+    assert placed[0][2] == "middle" and placed[0][1] < 100
+    # Nodes all around: the label is dropped rather than drawn over a node.
+    nodes += [(100.0, 85.0, 3.0), (100.0, 115.0, 3.0)]
+    assert svg.place_labels([(100.0, 100.0, 3.0, "long label")], 11, (0, 0, 400, 300), nodes) == []
 
 
 def test_placed_labels_never_overlap_and_stay_inside():

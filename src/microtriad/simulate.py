@@ -4,7 +4,7 @@ and hidden drivers, multinomial sequencing."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Literal, SupportsIndex
 
 import numpy as np
 import pandas as pd
@@ -164,7 +164,7 @@ def simulate(
     ids = [f"S{i:03d}" for i in range(n)]
     tax = [f"T{j:03d}" for j in range(p)]
 
-    def pair(i: int, j: int) -> Pair:
+    def pair(i: SupportsIndex, j: SupportsIndex) -> Pair:
         a, c = sorted((tax[i], tax[j]))
         return a, c
 

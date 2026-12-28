@@ -181,7 +181,7 @@ def _concentration(values: ArrayLike | None, index: pd.Index) -> pd.Series | Non
             f"dna_concentration has non-numeric values in {int(bad_text.sum())} samples",
             "give DNA concentration as numbers (missing values are allowed)",
         )
-    if (numeric <= 0).any() or np.isinf(numeric).any():
+    if (numeric <= 0).any() or np.isinf(numeric.to_numpy(dtype=float)).any():
         raise DataError(
             "E002",
             f"dna_concentration must be positive and finite; {int((numeric <= 0).sum())} "

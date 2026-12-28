@@ -3,8 +3,9 @@
 Python 3.10 or newer.
 
 ```bash
-pip install .                 # from a clone
-pip install ".[biom]"         # HDF5 BIOM tables and QIIME 2 .qza files
+pip install microtriad            # from PyPI
+pip install "microtriad[biom]"    # HDF5 BIOM tables and QIIME 2 .qza files
+pip install .                     # from a clone of the repository
 ```
 
 Optional extras: `bench` (Excel reader for the case studies), `docs` (this

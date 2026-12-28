@@ -7,8 +7,9 @@ data of the same samples and returns an association network in which every
 edge is classified by its most likely origin: a direct association, an effect
 of the measured environment, or an effect of unmeasured drivers.
 
-**Status:** pre-release (0.1.0.dev0). The method and the command line are
-complete and tested; the public interface may still change before 0.1.0.
+**Status:** alpha (0.1.0). The method, the command line, the Python API and
+the QIIME 2 plugin are complete and tested; configuration keys and result
+columns may still change before 1.0.
 
 ## Contents
 
@@ -75,7 +76,13 @@ recorded in [docs/decisions.md](docs/decisions.md).
 
 ## Installation
 
-MicroTriad requires Python 3.10 or newer.
+MicroTriad requires Python 3.10 or newer. From PyPI:
+
+```bash
+pip install microtriad            # add [biom]: pip install "microtriad[biom]"
+```
+
+From a clone of the repository:
 
 ```bash
 git clone <repository-url> microtriad

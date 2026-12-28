@@ -17,6 +17,7 @@ from microtriad.report.svg import (
     SLOTS,
     Band,
     Edge,
+    label_is_free,
     network_layout,
     use_panels,
 )
@@ -111,7 +112,7 @@ def _header(fig, ax, title: str, subtitle: str | None, above: float) -> None:
     )
 
 
-def _legend_row(fig, ax, handles, labels) -> None:
+def _legend_row(fig, ax, handles, labels, handlelength: float = 2.2) -> None:
     from matplotlib.transforms import blended_transform_factory
 
     ax.legend(
@@ -122,7 +123,7 @@ def _legend_row(fig, ax, handles, labels) -> None:
         bbox_transform=blended_transform_factory(fig.transFigure, ax.transAxes),
         ncol=len(labels),
         fontsize=8.5,
-        handlelength=2.2,
+        handlelength=handlelength,
         columnspacing=1.6,
         borderaxespad=0.2,
     )
@@ -203,7 +204,7 @@ def line_chart(
     ax.set_ylabel(y_label)
     legend = len(handles) > 1
     if legend:
-        _legend_row(fig, ax, handles, [h.get_label() for h in handles])
+        _legend_row(fig, ax, handles, [h.get_label() for h in handles], 3.8)
     _header(fig, ax, title, subtitle, 20 if legend else 6)
     return _save(fig, dpi)
 
@@ -332,7 +333,8 @@ def _key_color(key: str) -> str:
     return NEUTRAL[0] if key == "n" else SLOTS[int(key) - 1][0]
 
 
-def _place(ax, fig, cands, size: float) -> None:
+def _place(ax, fig, cands, size: float, nodes) -> None:
+    """Label placement in pixels; ``nodes`` is (x, y, radius in points) for every node."""
     from matplotlib.patheffects import withStroke
 
     fig.canvas.draw()
@@ -340,27 +342,54 @@ def _place(ax, fig, cands, size: float) -> None:
     scale = fig.dpi / 72
     bbox = ax.get_window_extent()
     boxes: list[tuple[float, float, float, float]] = []
+    obstacles = [(*to_px((x, y)), r * scale) for x, y, r in nodes]
+    centres = {(round(x, 6), round(y, 6)): k for k, (x, y, _) in enumerate(nodes)}
     for x, y, r_pt, text in cands:
+        own = centres.get((round(x, 6), round(y, 6)), -1)
         cx, cy = to_px((x, y))
         w = CHAR_WIDTH * size * scale * len(text)
         h = size * scale * 1.2
         r = r_pt * scale
-        for ha, left in (("left", cx + r + 3), ("right", cx - r - 3 - w)):
-            box = (left - 2, cy - h / 2, left + w + 2, cy + h / 2)
+        gap = (r_pt + 2) * scale
+        # (ha, va, offset in points, box in pixels): right, left, above, below
+        options = (
+            (
+                "left",
+                "center",
+                (r_pt + 2, 0),
+                (cx + gap - 2, cy - h / 2, cx + gap + w + 2, cy + h / 2),
+            ),
+            (
+                "right",
+                "center",
+                (-r_pt - 2, 0),
+                (cx - gap - w - 2, cy - h / 2, cx - gap + 2, cy + h / 2),
+            ),
+            (
+                "center",
+                "bottom",
+                (0, r_pt + 1),
+                (cx - w / 2 - 2, cy + r, cx + w / 2 + 2, cy + r + h + 2),
+            ),
+            (
+                "center",
+                "top",
+                (0, -r_pt - 1),
+                (cx - w / 2 - 2, cy - r - h - 2, cx + w / 2 + 2, cy - r),
+            ),
+        )
+        for ha, va, offset, box in options:
             inside = box[0] >= bbox.x0 and box[2] <= bbox.x1 and box[1] >= bbox.y0
             inside = inside and box[3] <= bbox.y1
-            free = all(
-                box[2] < b[0] or box[0] > b[2] or box[3] < b[1] or box[1] > b[3] for b in boxes
-            )
-            if inside and free:
+            if inside and label_is_free(box, boxes, obstacles, own):
                 boxes.append(box)
                 ax.annotate(
                     text,
                     (x, y),
-                    xytext=((r_pt + 2) * (1 if ha == "left" else -1), 0),
+                    xytext=offset,
                     textcoords="offset points",
                     ha=ha,
-                    va="center",
+                    va=va,
                     fontsize=size,
                     color=INK[0],
                     zorder=5,
@@ -417,7 +446,8 @@ def _panel(ax, fig, used, pairs, pos, edges, order, focus, names, labels) -> Non
         (float(pos[k, 0]), float(pos[k, 1]), float(radius[k]), (names or {}).get(used[k], used[k]))
         for k in hubs
     ]
-    _place(ax, fig, cands, 7.5 if focus else 8)
+    nodes = [(float(pos[k, 0]), float(pos[k, 1]), float(radius[k])) for k in range(len(used))]
+    _place(ax, fig, cands, 7.5 if focus else 8, nodes)
 
 
 def network_figure(
@@ -443,9 +473,9 @@ def network_figure(
         fig, ax = plt.subplots(figsize=(7.2, 6.4))
         _panel(ax, fig, used, pairs, pos, edges, order, None, names, labels)
         handles = [
-            ax.plot([], [], color=_color(k), ls=LINESTYLES[k % 4], lw=1.8)[0] for k, _ in shown
+            ax.plot([], [], color=_color(k), ls=LINESTYLES[k % 4], lw=1.3)[0] for k, _ in shown
         ]
-        _legend_row(fig, ax, handles, [f"{c} ({counts[c]:,})" for _, c in shown])
+        _legend_row(fig, ax, handles, [f"{c} ({counts[c]:,})" for _, c in shown], 3.4)
         _header(fig, ax, title, subtitle, 20)
         return _save(fig, dpi)
     cols = 2

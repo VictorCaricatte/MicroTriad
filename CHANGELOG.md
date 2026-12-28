@@ -4,6 +4,17 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.0] - 28-12-2026
+
+First public release (alpha): the method, the command line, the Python API and
+the QIIME 2 plugin are complete and tested; the configuration keys and the
+columns of the result tables may still change before 1.0.
+
+### Release
+- Documentation site published to GitHub Pages (`.github/workflows/docs.yml`).
+- Releases published to PyPI by trusted publishing
+  (`.github/workflows/release.yml`); steps in `RELEASING.md`.
+
 ### Added
 - Repository layout following specification section 4.3.
 - Input validation: TSV/CSV reading with codes E001–E004, W101 and W102; messages point to
@@ -138,8 +149,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Figures redrawn (D65): edge classes in blue, orange and aqua with
   `indeterminate` in neutral grey (also in the interactive network); networks
   with more than 120 edges drawn as one panel per class; shortened, non-
-  overlapping taxon labels; subtitles, counts and shares on every figure; the
-  chosen λ of each network in the stability-curve legend.
+  overlapping taxon labels that never cover a node and keep the taxon
+  identifier when a name is shortened; subtitles, counts and shares on every
+  figure; the chosen λ of each network in the stability-curve legend; legend
+  keys long enough to show each dash pattern.
 - `Resultados/`, `Documentos/` and the original specification are kept out of
   the repository (`.gitignore`); the README no longer links to them.
 - Python 3.10 is supported (QIIME 2 2026.1 runs 3.10).
