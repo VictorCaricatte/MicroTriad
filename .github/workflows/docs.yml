@@ -1,7 +1,12 @@
 # Documentation site: builds the MkDocs site in strict mode on every change to
 # the docs and publishes it to GitHub Pages from `main`.
-# One-time setup: Settings > Pages > Source: "GitHub Actions".
-# GitHub Pages needs a public repository (or a paid plan for a private one).
+# The site is always built (strict), so broken docs fail here. It is deployed
+# only when the repository variable PAGES_ENABLED is "true". To turn it on:
+#   1. make the repository public (GitHub Pages on a private repository needs
+#      a paid plan);
+#   2. Settings > Pages > Build and deployment > Source: "GitHub Actions";
+#   3. Settings > Secrets and variables > Actions > Variables: add
+#      PAGES_ENABLED = true, then run this workflow (Actions > Docs > Run workflow).
 name: Docs
 
 on:
@@ -37,12 +42,14 @@ jobs:
       - run: pip install "mkdocs>=1.6" "mkdocs-material>=9.5"
       - run: mkdocs build --strict --site-dir site
       - uses: actions/upload-pages-artifact@v3
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && vars.PAGES_ENABLED == 'true'
         with:
           path: site
 
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: >-
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      vars.PAGES_ENABLED == 'true'
     needs: build
     runs-on: ubuntu-latest
     permissions:

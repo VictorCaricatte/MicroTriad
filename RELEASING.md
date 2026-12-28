@@ -14,9 +14,14 @@ repository and `<repo>` its name.
 
 GitHub Pages needs a public repository, or a paid plan for a private one.
 
+The Docs workflow always builds the site in strict mode; it deploys only when
+the repository variable `PAGES_ENABLED` is `true`.
+
 1. Settings > Pages > Build and deployment > Source: **GitHub Actions**.
-2. Actions > Docs > Run workflow (or push a change under `docs/`).
-3. The site is published at `https://<owner>.github.io/<repo>/`.
+2. Settings > Secrets and variables > Actions > Variables: add
+   `PAGES_ENABLED` with the value `true`.
+3. Actions > Docs > Run workflow (or push a change under `docs/`).
+4. The site is published at `https://<owner>.github.io/<repo>/`.
 
 ### 2. PyPI and TestPyPI (trusted publishing)
 

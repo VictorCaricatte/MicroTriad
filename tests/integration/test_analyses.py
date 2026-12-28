@@ -1,14 +1,21 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime
 
 import numpy as np
 import pandas as pd
 import yaml
-from tests.integration.test_pipeline import _write
 
 from microtriad.config import load_config
 from microtriad.pipeline import run
+from microtriad.report import write_results
+
+
+def _write(result, config_path):
+    # Same fixed time as test_pipeline.py, so the folder name is predictable.
+    now = datetime(2026, 12, 22, 21, 10).astimezone()
+    return write_results(result, config_path=config_path, started=now, finished=now)
 
 
 def _add_controls_and_functions(project):
