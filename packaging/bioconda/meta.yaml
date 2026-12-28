@@ -1,0 +1,67 @@
+# Bioconda recipe draft. Submit to github.com/bioconda/bioconda-recipes
+# (recipes/microtriad/meta.yaml) once a release is on PyPI: fill in the
+# version and the sha256 of the sdist, then run `bioconda-utils lint` and
+# `bioconda-utils build` (Linux or macOS; conda-build does not run here).
+{% set name = "microtriad" %}
+{% set version = "0.1.0" %}
+
+package:
+  name: {{ name|lower }}
+  version: {{ version }}
+
+source:
+  url: https://pypi.org/packages/source/{{ name[0] }}/{{ name }}/{{ name }}-{{ version }}.tar.gz
+  sha256: REPLACE_WITH_THE_SDIST_SHA256
+
+build:
+  number: 0
+  noarch: python
+  script: {{ PYTHON }} -m pip install . --no-deps --no-build-isolation -vv
+  entry_points:
+    - microtriad = microtriad.cli:main
+  run_exports:
+    - {{ pin_subpackage(name, max_pin="x.x") }}
+
+requirements:
+  host:
+    - python >=3.10
+    - pip
+    - hatchling
+  run:
+    - python >=3.10
+    - numpy >=1.26
+    - matplotlib-base >=3.8
+    - pandas >=2.1
+    - scipy >=1.11
+    - scikit-learn >=1.4
+    - joblib >=1.3
+    - pydantic >=2.5
+    - pyyaml >=6
+    - typer >=0.12
+    - python-igraph >=0.11
+    - threadpoolctl >=3.1
+
+test:
+  imports:
+    - microtriad
+    - microtriad.network
+    - microtriad.q2.adapter
+  commands:
+    - microtriad --help
+    - microtriad version
+
+about:
+  home: https://github.com/REPLACE_WITH_THE_REPOSITORY
+  summary: Environment-aware microbial association networks
+  description: |
+    Separates microbial associations that persist after accounting for the
+    environment from those the environment (or an unmeasured driver) explains,
+    with stability selection, an empirical false discovery rate and a
+    self-contained HTML report.
+  license: BSD-3-Clause
+  license_family: BSD
+  license_file: LICENSE
+
+extra:
+  recipe-maintainers:
+    - REPLACE_WITH_GITHUB_HANDLE

@@ -1,0 +1,14 @@
+# QIIME 2 amplicon distribution with the MicroTriad plugin. Build from the repository root:
+#   docker build -f packaging/docker/Dockerfile.qiime2 -t microtriad-qiime2 .
+# Then: qiime microtriad network --help
+ARG QIIME2_RELEASE=2026.1
+FROM quay.io/qiime2/amplicon:${QIIME2_RELEASE}
+COPY pyproject.toml README.md LICENSE /tmp/microtriad/
+COPY src /tmp/microtriad/src
+# The amplicon image has every dependency but igraph (Leiden modules); it is added
+# without its own dependencies so nothing of QIIME 2 changes.
+RUN pip install --no-cache-dir --no-deps /tmp/microtriad igraph==1.0.0 python-igraph==1.0.0 \
+    && ! pip check 2>&1 | grep -i "^microtriad " \
+    && rm -rf /tmp/microtriad \
+    && qiime dev refresh-cache \
+    && qiime microtriad --help > /dev/null

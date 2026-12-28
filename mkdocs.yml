@@ -1,0 +1,43 @@
+site_name: MicroTriad
+site_description: Environment-aware microbial association networks
+docs_dir: docs
+exclude_docs: |
+  scripts/
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - content.code.copy
+    - search.highlight
+  palette:
+    - scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Dark mode
+    - scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Light mode
+markdown_extensions:
+  - tables
+  - admonition
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+nav:
+  - Home: index.md
+  - Guide:
+      - Install: guide/install.md
+      - Usage: guide/usage.md
+      - Configuration: guide/configuration.md
+      - Analyses: guide/analyses.md
+      - Results folder: guide/outputs.md
+      - R and phyloseq: guide/r.md
+      - Python API: guide/python.md
+  - Reference:
+      - Messages: codes.md
+      - Decisions: decisions.md
+validation:
+  links:
+    not_found: warn
+    anchors: warn

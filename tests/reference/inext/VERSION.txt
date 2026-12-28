@@ -1,0 +1,2 @@
+iNEXT 3.0.2
+default coverage 0.96011058475200406

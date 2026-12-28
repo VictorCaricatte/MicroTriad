@@ -1,0 +1,21 @@
+variables:
+  barcode-sequence:                   {role: technical, type: categorical}
+  elevation:                          {role: environment, type: continuous, unit: "m"}
+  extract-concen:                     {role: technical, type: continuous, unit: "ng/uL"}
+  amplicon-concentration:             {role: technical, type: continuous, unit: "ng/uL"}
+  extract-group-no:                   {role: technical, type: categorical}
+  transect-name:                      {role: group, type: categorical}
+  site-name:                          {role: block, type: categorical}
+  depth:                              {role: technical, type: categorical}
+  ph:                                 {role: environment, type: continuous, unit: "pH", min: 0, max: 14}
+  toc:                                {role: environment, type: continuous, unit: "ug/g"}
+  ec:                                 {role: environment, type: continuous, unit: "dS/m"}
+  average-soil-relative-humidity:     {role: environment, type: continuous, unit: "%", min: 0, max: 100}
+  relative-humidity-soil-high:        {role: environment, type: continuous, unit: "%", min: 0, max: 100}
+  relative-humidity-soil-low:         {role: environment, type: continuous, unit: "%", min: 0, max: 100}
+  percent-relative-humidity-soil-100: {role: environment, type: continuous, unit: "%", min: 0, max: 100}
+  average-soil-temperature:           {role: environment, type: continuous, unit: "Cel"}
+  temperature-soil-high:              {role: environment, type: continuous, unit: "Cel"}
+  temperature-soil-low:               {role: environment, type: continuous, unit: "Cel"}
+  vegetation:                         {role: group, type: categorical}
+  percentcover:                       {role: environment, type: continuous, unit: "%", min: 0, max: 100}

@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# Tools
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Downloaded public data and prepared projects (fetch.py / prepare.py)
+data/
+
+# Local material kept out of the repository: results of the case studies,
+# documents in Portuguese and the original specification
+Resultados/
+Documentos/
+MicroTriad_especificacao.md
+MicroTriad_especificacao.pdf
+
+# Generated results (reproducible from the code)
+results/
+benchmarks/results/
+.snakemake/
+site/
+dictionary.template.yaml
+
+# Secrets and local configuration: never version
+.env
+.env.*
+*.pem
+*.key
+
+# Local assistant settings
+.claude/
+
+# System
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,84 @@
+# MicroTriad configuration. Relative paths are relative to this file.
+project: atacama_soils_pln
+profile: standard
+seed: 42
+
+inputs:
+  abundance: data/table.qza          # taxa x samples raw counts: .tsv, .csv, .biom or .qza
+                                     # several domains: {16S: data/16S.tsv, ITS: data/ITS.tsv}
+  metadata: data/metadata.tsv        # one row per sample; empty cell = missing
+  dictionary: data/dictionary.yaml   # role, type and unit of each metadata column
+  taxonomy: data/taxonomy.qza        # optional: feature ID + Taxon (.tsv or .qza) to name taxa
+  function_source: measured          # measured | predicted
+  value_type: counts                 # counts (proportions: not implemented yet)
+
+preprocessing:
+  min_prevalence: 0.20               # network only; alpha diversity uses all taxa
+  min_depth: 1000                    # minimum reads per sample
+  transform: pln
+  pseudocount: 0.5
+
+diversity:
+  hill_q: [0, 1, 2]
+
+network:
+  condition_on: [elevation, ph]      # environment/technical variables (continuous or categorical)
+  response: linear                   # linear | spline (humps and thresholds; needs more samples)
+  spline_df: 4                       # spline columns per variable (response: spline)
+  latent_factors: auto               # unmeasured drivers: auto | 0 (off) | a number
+  latent_method: pca                 # pca | joint (sparse + low-rank, up to 600 taxa)
+  subsample_by: site-name            # block variable for repeated measures (>= 10 blocks)
+  n_subsamples: 100
+  subsampling: stars                 # stars | complementary (halves: fewer false edges, less power)
+  fdr_null_sets: 5                   # null data sets for the false discovery rate (0 = off)
+  attribution: true                  # name the variable or factor that explains each edge
+  sensitivity: true                  # class stability under other choices (slower: ~6 refits)
+  gradient: elevation                # continuous variable for networks along it (exploratory)
+  gradient_points: 3
+  stars_beta: 0.05
+  high_threshold: 0.8
+  low_threshold: 0.3
+  target_fdr: 0.1                    # marks q <= 0.1 (a ranking on CLR data; W214)
+
+contaminants:                        # no negative controls: frequency method on DNA concentration
+  enabled: true
+  concentration_column: extract-concen
+  batch_column: extract-group-no
+  action: flag
+
+beta:
+  metrics: [aitchison, bray_curtis, jaccard]
+  terms: [elevation, ph, vegetation]
+
+differential:
+  group: vegetation
+  reference: "no"
+  r_methods: [ancombc2, maaslin3, linda_r]
+
+knockoff:
+  enabled: true
+  target_fdr: 0.1
+
+differential_network:
+  group: vegetation
+
+niche:
+  variables: [elevation, ph, percentcover]
+
+prediction:
+  targets: [ph, vegetation]
+
+checks:                              # limits of the data checks (section 5.6)
+  min_samples: 20
+  max_missing_fraction: 0.2
+  max_env_correlation: 0.8
+  depth_ratio_warning: 10
+
+resources:
+  n_jobs: -1                         # -1 uses every core
+
+report:
+  figure_formats: [svg, png]         # svg, png or both
+  png_dpi: 200
+
+output: results_pln/

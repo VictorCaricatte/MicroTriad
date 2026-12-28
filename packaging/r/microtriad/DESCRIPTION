@@ -1,0 +1,23 @@
+Package: microtriad
+Type: Package
+Title: R Interface to the 'MicroTriad' Command-Line Tool
+Version: 0.1.0
+Authors@R: person("MicroTriad contributors", email = "maintainer@example.org",
+    role = c("aut", "cre"))
+Description: Writes count tables, sample metadata, a variable dictionary and a
+    configuration file in the layout expected by the 'MicroTriad' command-line
+    tool, which builds environment-aware microbial association networks
+    (marginal, conditional on the measured environment and latent-adjusted
+    networks on the same subsamples, with each edge classified as conditional,
+    environment-mediated, latent-mediated or indeterminate). Runs the tool and
+    reads its results back as data frames, an 'igraph' graph or from a
+    'phyloseq' object.
+License: BSD_3_clause + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports: jsonlite, methods, utils, yaml
+Suggests: igraph, phyloseq, testthat (>= 3.0.0)
+SystemRequirements: MicroTriad command-line tool (Python >= 3.10), on the PATH
+    or given by options(microtriad.cli) or the MICROTRIAD_CLI environment
+    variable
+Config/testthat/edition: 3
