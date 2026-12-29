@@ -36,15 +36,18 @@ the repository variable `PAGES_ENABLED` is `true`.
 3. Do the same on <https://test.pypi.org/manage/account/publishing/>, with the
    environment `testpypi`.
 
-### 3. Zenodo (DOI)
+### 3. Zenodo (DOI), optional
 
 Zenodo archives each GitHub release and gives it a DOI. It reads the authors,
-title and licence from `CITATION.cff`, so fill in the real authors there
-first.
+title and licence from `CITATION.cff`. Zenodo only archives releases
+published after the switch below, so this step can wait: if a journal article
+is planned, switch it on when the journal asks for an archived version (most
+software journals do so at acceptance) and publish a release then.
 
 1. Sign in to <https://zenodo.org> with GitHub.
 2. Account > GitHub: switch the repository **on** (the repository must be
-   public). This must happen before the release is published.
+   public). This must happen before the release that should get a DOI is
+   published.
 
 ## Each release
 
@@ -70,7 +73,7 @@ first.
    `main`, notes from the changelog. Publishing it starts the upload to PyPI,
    which waits for the approval of the `pypi` environment.
 5. After the upload:
-   - Zenodo creates the DOI within a few minutes. Add it to `CITATION.cff`
+   - If Zenodo is switched on, it creates the DOI within a few minutes. Add it to `CITATION.cff`
      (`doi:`) and to the Citation section of `README.md`; for the first
      release, use the concept DOI, which always resolves to the latest
      version.
