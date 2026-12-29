@@ -90,6 +90,7 @@ def run_one(
         "leak_hidden": len(cond & hidden_pairs),
         "mediated": len(med),
         "mediated_from_ph": _ratio(len(med & ph_pairs), len(med)),
+        "fdr_estimated": res.params.get("fdr_conditional", float("nan")),
         "latent_factors": res.params["latent_factors"],
         "latent_mediated": len(lat),
         "latent_from_hidden": _ratio(len(lat & hidden_pairs), len(lat)),

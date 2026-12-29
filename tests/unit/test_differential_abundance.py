@@ -20,6 +20,7 @@ from microtriad.differential import (
     simulate_differential,
 )
 from microtriad.differential.linda import bw_nrd0, mode_meanshift, shorth
+from microtriad.differential.r_methods import ancombc2_untestable
 from microtriad.errors import ConfigError, DataError
 
 TINY = [
@@ -367,3 +368,48 @@ def test_r_methods_are_seeded():
         pytest.skip("maaslin3 is not installed")
     first, second = (r[r["method"] == "maaslin3"]["p_value"].to_numpy() for r in runs)
     assert np.array_equal(first, second, equal_nan=True)
+
+
+def test_ancombc2_leaves_out_taxa_it_cannot_fit(tiny):
+    counts, meta = tiny
+    counts = counts.copy()
+    counts["only_b"] = [0] * 6 + [5, 3, 0, 8, 2, 4]  # structural zero in group a
+    counts["rare"] = [0, 0, 0, 1, 0, 0, 0, 0, 0, 2, 0, 0]  # two non-zero samples, two terms
+    design = build_design(meta, counts.index, group="g")
+    assert ancombc2_untestable(counts, design) == ["only_b", "rare"]
+    blocks = np.repeat(np.arange(6), 2)
+    left_out = ancombc2_untestable(counts, design, blocks)
+    assert {"only_b", "rare"} <= set(left_out)
+    # one block only, or as many blocks as samples, is refused by lmer
+    assert "t1" not in left_out
+    assert ancombc2_untestable(counts, design, np.zeros(12, dtype=int)) == list(counts.columns)
+    assert "t1" in ancombc2_untestable(counts, design, np.arange(12))
+
+
+@pytest.mark.slow
+@pytest.mark.skipif(find_rscript() is None, reason="R is not installed")
+def test_ancombc2_runs_with_a_taxon_found_in_one_group_and_blocks():
+    sim = simulate_differential(n_samples=40, n_taxa=40, prop_da=0.15, seed=5)
+    counts = sim.counts.copy()
+    group = sim.metadata["group"]
+    first = group == sorted(group.unique())[0]
+    counts.loc[first, counts.columns[0]] = 0
+    counts.loc[~first, counts.columns[0]] += 1
+    blocks = pd.Series(np.arange(len(counts)) // 2, index=counts.index)
+    blocks[~first] += 100
+    res = differential_abundance(
+        counts,
+        sim.metadata,
+        group="group",
+        methods=("linda",),
+        r_methods=("ancombc2",),
+        blocks=blocks,
+    )
+    codes = [n.code for n in res.notices]
+    if any(n.code == "W306" and "not installed" in n.message for n in res.notices):
+        pytest.skip("ANCOMBC is not installed")
+    assert "W306" not in codes and "W315" in codes
+    tested = set(res.results.loc[res.results["method"] == "ancombc2", "taxon"])
+    assert counts.columns[0] not in tested and len(tested) == counts.shape[1] - 1
+    row = res.removed[res.removed["id"] == counts.columns[0]]
+    assert row["reason"].str.contains("ancombc2 only").all()

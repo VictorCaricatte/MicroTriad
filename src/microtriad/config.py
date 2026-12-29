@@ -228,6 +228,7 @@ class Niche(_Strict):
     n_permutations: int = Field(499, ge=99)
     n_bootstrap: int = Field(200, ge=0)
     alpha: float = Field(0.05, gt=0, lt=1)
+    reference: Literal["mode", "clr"] = "mode"
 
 
 class Prediction(_Strict):
@@ -557,6 +558,7 @@ niche:                               # response curve of each network taxon alon
   covariates: []                     # adjusted for linearly
   smoothing: reml                    # reml | gcv
   test: auto                         # auto (F; permutation with blocks) | f | permutation
+  reference: mode                    # mode (remove the compositional shift) | clr
   # n_permutations: 499              # 199 / 499 / 1999 by profile
   # n_bootstrap: 200                 # intervals of optimum and breadth: 50 / 200 / 500
 

@@ -48,6 +48,10 @@ EDGE_COLUMNS = [
 ]
 
 
+# below this reliability the moment correction leaves a measurable leak (D69)
+MIN_RELIABILITY = 0.7
+
+
 def edge_classes(
     freq_marginal: np.ndarray,
     freq_conditional: np.ndarray,
@@ -196,8 +200,24 @@ def classify_edges(
         )
 
     notices: list[Notice] = []
+    if error_var is not None:
+        spread = earr[:, :n_continuous].var(axis=0)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            reliability = np.where(spread > 0, 1 - error_var[:n_continuous] / spread, np.nan)
+        for name, rel in zip(names, reliability, strict=True):
+            if rel < MIN_RELIABILITY:
+                notices.append(
+                    Notice(
+                        "W215",
+                        f"reliability of '{name}' is {max(rel, 0.0):.2f} (error sd against its "
+                        "spread): the correction leaves part of its effect, which the empirical "
+                        "FDR does not count; conditional edges between taxa that respond to it "
+                        "may be environmental",
+                    )
+                )
     if latent_factors == "auto":
-        n_latent = count_latent_factors(condition(zarr, earr), seed=seed)
+        # with measurement error, counted on the corrected residual covariance (D69)
+        n_latent = count_latent_factors(condition(zarr, earr, error_var), seed=seed)
         notices.append(
             Notice(
                 "W202",

@@ -46,6 +46,14 @@ five fold assignments (D66): vegetation is predicted with balanced accuracy
 single assignments had given 0.70 (23-12-2026) and 0.89. Earlier findings are in
 [docs/decisions.md](../../../docs/decisions.md) (D54, D55, D57).
 
+Run again on 29-12-2026 after D67 and D68 (folders now dated 29-12-2026):
+the network, beta diversity and prediction are identical. ANCOM-BC2, which had
+stopped (W306), now runs on 28 of 39 ASVs; the other 11 have reads only in
+vegetated soils and are left out of it alone (W315); it finds none, and the
+consensus is the same 9 taxa. On the mode reference, 5 ASVs respond to
+elevation (q 0.039–0.047, two with an optimum inside the sampled range)
+against 2 on the CLR scale; none to pH.
+
 On 24-12-2026 the same table went through the plugin with every analysis it
 offers (beta diversity, coverage-standardized diversity, differential
 abundance, differential network, knockoffs, niche, prediction), inside the

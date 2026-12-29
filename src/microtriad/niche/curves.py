@@ -11,13 +11,22 @@ the region where the curve lies within 0.5 log units of its maximum (exactly the
 deviation of a Gaussian response). Both carry percentile bootstrap intervals over samples or
 whole blocks. Shapes follow the HOF hierarchy (Huisman, Olff & Fresco 1993; Jansen & Oksanen
 2013); a maximum that does not fall back towards an edge is reported as outside the sampled
-range, never as an optimum."""
+range, never as an optimum.
+
+Compositional reference. On the CLR scale every taxon is measured against the geometric mean of
+the sample; when many taxa respond to a gradient that mean moves along it, and a taxon whose
+absolute abundance is flat gets a non-flat curve. With `reference="mode"` (decision D68) the shift
+is estimated in each sample as the mode, across taxa, of the fitted curves centred over samples
+(the mean-shift mode used by LinDA, Zhou et al. 2022, for the same compositional bias in
+regression coefficients), and removed before the curves are fitted and tested. This assumes that
+the taxa whose absolute abundance does not follow the variable are the largest group with a
+common behaviour; with fewer than MIN_REFERENCE_TAXA taxa the CLR scale is kept (W316)."""
 
 from __future__ import annotations
 
 import warnings
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from typing import Literal
 
@@ -27,6 +36,7 @@ from joblib import Parallel, delayed
 from scipy import stats
 from sklearn.preprocessing import SplineTransformer
 
+from microtriad.differential.linda import mode_meanshift
 from microtriad.errors import ConfigError, DataError, Notice
 
 FLAT = "flat"
@@ -66,6 +76,8 @@ CURVE_COLUMNS = ["variable", "taxon", "x", "fitted", "fitted_low", "fitted_high"
 
 Smoothing = Literal["reml", "gcv"]
 Test = Literal["auto", "f", "permutation"]
+Reference = Literal["clr", "mode"]
+MIN_REFERENCE_TAXA = 20
 
 
 @dataclass
@@ -416,6 +428,17 @@ def _prepare(
     return _Prepared(design, y, list(z.columns), codes, block_level, blocks is not None)
 
 
+def compositional_shift(prep: _Prepared, smoothing: Smoothing) -> np.ndarray:
+    """Per-sample shift of the CLR reference along the variable: the mode, across taxa, of the
+    fitted curves (covariates included) centred over samples."""
+    design = prep.design
+    xm = design.matrix(design.x, design.covariates)
+    fit = _fit(xm, prep.y, design.penalty, design.rank, smoothing)
+    fitted = xm @ fit.beta.T
+    centred = fitted - fitted.mean(axis=0)
+    return np.array([mode_meanshift(row) for row in centred])
+
+
 def _variable_table(
     prep: _Prepared,
     variable: str,
@@ -581,6 +604,7 @@ def niche_curves(
     shape_tolerance: float = 0.1,
     grid_size: int = 200,
     curve_points: int = 50,
+    reference: Reference = "mode",
     seed: int = 42,
     n_jobs: int = 1,
 ) -> NicheResult:
@@ -596,6 +620,8 @@ def niche_curves(
         smoothing,
         test,
     )
+    if reference not in ("clr", "mode"):
+        raise ConfigError("C001", f"reference must be 'clr' or 'mode': {reference}")
     _check_inputs(z, metadata, variables, covariates)
     block_series = _as_series(blocks, z.index)
     chosen: Literal["f", "permutation"] = (
@@ -604,6 +630,16 @@ def niche_curves(
         else "permutation"
     )
     notices: list[Notice] = []
+    used: Reference = reference
+    if reference == "mode" and z.shape[1] < MIN_REFERENCE_TAXA:
+        used = "clr"
+        notices.append(
+            Notice(
+                "W316",
+                f"niche curves stay on the CLR scale: {z.shape[1]} taxa, fewer than the "
+                f"{MIN_REFERENCE_TAXA} needed to estimate the compositional shift",
+            )
+        )
     tables, curves = [], []
     for i, variable in enumerate(variables):
         others = [c for c in covariates if c != variable]
@@ -611,6 +647,9 @@ def niche_curves(
         if isinstance(prep, Notice):
             notices.append(prep)
             continue
+        if used == "mode":
+            shift = compositional_shift(prep, smoothing)
+            prep = replace(prep, y=prep.y - shift[:, None])
         t, c = _variable_table(
             prep,
             variable,
@@ -648,6 +687,7 @@ def niche_curves(
         "breadth_drop": breadth_drop,
         "shape_tolerance": shape_tolerance,
         "alpha": alpha,
+        "reference": used,
     }
     return NicheResult(table, curve_table, notices, params)
 
@@ -661,12 +701,17 @@ def fitted_curves(
     smoothing: Smoothing = "reml",
     n_knots: int = 8,
     grid_size: int = 100,
+    reference: Reference = "mode",
 ) -> pd.DataFrame:
     _validate_params(n_knots, 0, 0, 0.05, 0.95, 0.5, 0.1, max(grid_size, 20), smoothing, "f")
+    if reference not in ("clr", "mode"):
+        raise ConfigError("C001", f"reference must be 'clr' or 'mode': {reference}")
     _check_inputs(z, metadata, [variable], covariates)
     prep = _prepare(z, metadata, variable, [c for c in covariates if c != variable], None, n_knots)
     if isinstance(prep, Notice):
         raise DataError("E004", prep.message)
+    if reference == "mode" and z.shape[1] >= MIN_REFERENCE_TAXA:
+        prep = replace(prep, y=prep.y - compositional_shift(prep, smoothing)[:, None])
     design = prep.design
     fit = _fit(
         design.matrix(design.x, design.covariates), prep.y, design.penalty, design.rank, smoothing

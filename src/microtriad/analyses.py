@@ -386,6 +386,7 @@ def niche_stage(
                 n_permutations=n.n_permutations,
                 n_bootstrap=n.n_bootstrap,
                 alpha=n.alpha,
+                reference=n.reference,
                 seed=cfg.seed,
                 n_jobs=cfg.resources.n_jobs,
             ),

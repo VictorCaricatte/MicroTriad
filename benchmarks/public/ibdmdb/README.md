@@ -52,10 +52,12 @@ hold.
 ## Results (run of 28-12-2026)
 
 The result folder, with the tables of every analysis, is written to the local
-folder `Resultados/ibdmdb_hmp2/28-12-2026_ibdmdb_hmp2/`. It repeats the run of
+folder `Resultados/ibdmdb_hmp2/29-12-2026_ibdmdb_hmp2/`. It repeats the run of
 23-12-2026 with the current code: every table is identical except the
 prediction (new folds, D62, and five fold assignments, D66) and
 differential-abundance p-values (R seed, changes ≤ 0.004, no call changed).
+Run again on 29-12-2026 after D67 and D68: every table identical except the
+niche curves, now on the mode reference (still no species responds to age).
 In short (772 samples, 63 species, 7 min 33 s on 20 cores):
 
 - **Time series.** Conditioning each visit on the previous one (median AR(1)

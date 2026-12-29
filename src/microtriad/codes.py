@@ -286,6 +286,14 @@ SECTIONS: list[tuple[str, list[Code]]] = [
                 "compositional data, not an FDR guarantee",
                 "Read `within_target_fdr` as a priority; use knockoffs for a guarantee.",
             ),
+            Code(
+                "W215",
+                "Measurement-error correction with a reliability below 0.7 (error variance above "
+                "30% of the variable's variance): part of the variable's effect remains, and the "
+                "empirical FDR does not count it",
+                "Read conditional edges between taxa that respond to that variable with caution; "
+                "measure the variable better or replicate the measurement.",
+            ),
         ],
     ),
     (
@@ -372,6 +380,20 @@ SECTIONS: list[tuple[str, list[Code]]] = [
                 "was skipped",
                 "Expected for presence-absence distances (Jaccard, unweighted UniFrac) when "
                 "every sample has every taxon; use an abundance-based metric.",
+            ),
+            Code(
+                "W315",
+                "Taxa left out of ANCOM-BC2 only: their non-zero samples cannot fit its model "
+                "(for example reads in one group only, a structural zero)",
+                "Informative: the other methods still test them; read them in "
+                "`differential_removed.tsv` and check their prevalence per group.",
+            ),
+            Code(
+                "W316",
+                "Niche curves stay on the CLR scale: too few taxa (fewer than 20) to estimate "
+                "the compositional shift along the gradient",
+                "Read a curve as relative to the other taxa; a flat taxon can look responsive "
+                "when many taxa respond.",
             ),
         ],
     ),

@@ -4,7 +4,14 @@ package ANCOMBC), MaAsLin 3 (Nickols W.A. et al. 2026, Nature Methods; package m
 model) and LinDA (Zhou H. et al. 2022, Genome Biology 23:95; package MicrobiomeStat). Blocks enter
 as a random intercept. Effects are returned as log2 fold changes; ANCOM-BC2 natural-log
 coefficients are divided by ln 2 and LinDA coefficients of standardized covariates are divided by
-the covariate's standard deviation. Missing R or packages give a W306 notice, never an error."""
+the covariate's standard deviation. Missing R or packages give a W306 notice, never an error.
+
+ANCOM-BC2 fits each taxon on its non-zero samples only (log of zero is left out). A taxon whose
+non-zero samples cannot carry the model (reads in one level of a tested factor: a structural zero;
+no residual degree of freedom; a single block for the random intercept) makes lmerTest stop the
+whole run, and ANCOM-BC2's own structural-zero option does not cover models with a random effect
+(ANCOMBC 2.16). Such taxa are left out of ancombc2 only, with a W315 notice (decision D67); the
+other methods still test them. R runs with LANGUAGE=en so its messages are in English."""
 
 from __future__ import annotations
 
@@ -45,6 +52,8 @@ for (v in factors) {
 }
 has_blk <- "blk" %in% names(meta)
 if (has_blk) meta$blk <- factor(meta$blk)
+skip_path <- file.path(dir, "ancombc2_skip.txt")
+ancombc2_skip <- if (file.exists(skip_path)) readLines(skip_path) else character(0)
 out <- list()
 status <- list()
 put <- function(method, taxon, term, est, se, df, p, flag) {
@@ -80,7 +89,9 @@ run("ancombc2", "ANCOMBC", function() {
   rf <- if (has_blk) "(1 | blk)" else NULL
   m2 <- meta
   m2$mt_pad <- 0
-  res <- ANCOMBC::ancombc2(data = t(counts), taxa_are_rows = TRUE, meta_data = m2,
+  keep <- setdiff(colnames(counts), ancombc2_skip)
+  res <- ANCOMBC::ancombc2(data = t(counts[, keep, drop = FALSE]), taxa_are_rows = TRUE,
+                           meta_data = m2,
                            fix_formula = fixed, rand_formula = rf, prv_cut = 0, lib_cut = 0,
                            struc_zero = FALSE, neg_lb = FALSE, alpha = 0.05, n_cl = 1,
                            verbose = FALSE, global = FALSE, pairwise = FALSE)$res
@@ -113,6 +124,31 @@ write.table(st, file.path(dir, "status.tsv"), sep = "\t", quote = FALSE, row.nam
 """
 
 COLUMNS = ["method", "taxon", "term", "effect", "se", "df", "p_value", "q_value", "flag"]
+ANCOMBC2_SKIP_REASON = "left out of ancombc2 only: its non-zero samples cannot fit the model"
+
+
+def ancombc2_untestable(
+    counts: pd.DataFrame, design: Design, clusters: np.ndarray | None = None
+) -> list[str]:
+    """Taxa that ANCOM-BC2 cannot fit, because it uses only the non-zero samples of a taxon.
+
+    A taxon is left out when, on its non-zero samples, the fixed-effect design loses rank (for
+    example all reads in one level of a tested factor), leaves no residual degree of freedom, or,
+    with blocks, covers a single block or as many blocks as samples (lmer refuses both)."""
+    table = counts.loc[design.samples].to_numpy()
+    x = design.matrix
+    p = x.shape[1]
+    out = []
+    for j, taxon in enumerate(counts.columns):
+        nz = table[:, j] > 0
+        n = int(nz.sum())
+        ok = n > p and np.linalg.matrix_rank(x[nz]) == p
+        if ok and clusters is not None:
+            k = len(np.unique(np.asarray(clusters)[nz]))
+            ok = 2 <= k < n
+        if not ok:
+            out.append(str(taxon))
+    return out
 
 
 def find_rscript(rscript: str | os.PathLike[str] | None = None) -> str | None:
@@ -160,11 +196,28 @@ def run_r_methods(
     if clusters is not None:
         meta["blk"] = [f"b{c}" for c in clusters]
     env = dict(os.environ)
+    env["LANGUAGE"] = "en"
     if r_libs:
         env["R_LIBS_USER"] = r_libs
+    skipped: list[str] = []
+    early: list[Notice] = []
+    if "ancombc2" in methods:
+        skipped = ancombc2_untestable(counts, design, clusters)
+        if len(skipped) == len(taxa):
+            methods = [m for m in methods if m != "ancombc2"]
+            text = "method ancombc2 skipped: no taxon has non-zero samples that fit its model"
+            early.append(Notice("W306", text))
+            skipped = []
+            if not methods:
+                return _empty(), early
+    inner = {t: k for k, t in tmap.items()}
     with tempfile.TemporaryDirectory(prefix="microtriad_r_") as tmp:
         work = Path(tmp)
         frame.to_csv(work / "counts.tsv", sep="\t", index_label="sample")
+        if skipped:
+            (work / "ancombc2_skip.txt").write_text(
+                "\n".join(inner[t] for t in skipped) + "\n", encoding="utf-8"
+            )
         meta.to_csv(work / "meta.tsv", sep="\t", index_label="sample")
         (work / "run.R").write_text(SCRIPT, encoding="utf-8")
         cmd = [
@@ -190,11 +243,20 @@ def run_r_methods(
             return _empty(), [Notice("W306", f"R methods failed: {tail}")]
         status = pd.read_csv(status_path, sep="\t", dtype=str, keep_default_na=False)
         raw = pd.read_csv(result_path, sep="\t", dtype={"taxon": str, "term": str})
-    notices = [
+    notices = early + [
         Notice("W306", f"method {m} skipped: {s}")
         for m, s in zip(status["method"], status["status"], strict=True)
         if s != "ok"
     ]
+    if skipped:
+        notices.append(
+            Notice(
+                "W315",
+                f"ancombc2 left out {len(skipped)} of {len(taxa)} taxa whose non-zero samples "
+                "cannot fit its model (for example reads in one group only); the other methods "
+                "still test them (listed in differential_removed.tsv)",
+            )
+        )
     missing = [m for m in methods if m not in set(status["method"])]
     notices += [Notice("W306", f"method {m} skipped: no result from R") for m in missing]
     raw = raw[raw["term"].isin(list(design.r_terms))]

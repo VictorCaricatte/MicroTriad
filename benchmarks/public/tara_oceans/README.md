@@ -103,7 +103,11 @@ measured but not conditioned on. All 8 are explained well above a permutation
 null (R² 0.20–0.55 against 0.16): layer, salinity, size fraction, nutrients,
 season and longitude. The runs were repeated with the current code on
 28-12-2026 (`Resultados/tara_*`, figures in `Resultados/tara_figures/`) and
-every table is identical to the first run of 23-12-2026.
+every table is identical to the first run of 23-12-2026. They were run again
+on 29-12-2026 after D67 and D68: every table identical except the niche
+curves, now on the mode reference (in the full version, 197, 170 and 157 taxa
+respond to depth, oxygen and temperature against 199, 166 and 158 on the
+CLR scale).
 
 ## Limits of this test
 

@@ -1548,6 +1548,134 @@ beats the covariates under every one of the five assignments. With 385
 samples, ACVD barely moves (sd ≤ 0.01). The price is time: prediction took 2
 to 4.6 times longer (ACVD 19 s to 87 s per target, IBDMDB 36 s to 79 s).
 
+### D67. ANCOM-BC2 leaves out the taxa it cannot fit
+
+On the Atacama soils run, `r_methods: [ancombc2, ...]` gave W306: ANCOM-BC2
+stopped with the lmerTest error "contrasts can be applied only to factors with
+2 or more levels", so the method contributed nothing. ANCOM-BC2 fits each taxon
+on its non-zero samples only (the log of zero is left out), and 11 of the 39
+ASVs have reads only under vegetation: on their non-zero samples the group
+factor has one level. A single such taxon makes lmerTest stop the whole run.
+ANCOM-BC2's own answer, `struc_zero = TRUE`, does not help here: with the
+random intercept for the site (ANCOMBC 2.16.0) it stops with the same error.
+
+- Before calling R, `ancombc2_untestable` checks each taxon on its non-zero
+  samples: the fixed-effect design must keep full rank, leave at least one
+  residual degree of freedom, and, with blocks, cover at least two blocks and
+  fewer blocks than samples (lmer refuses both).
+- The taxa that fail are left out of ANCOM-BC2 only. They are listed in
+  `differential_removed.tsv` ("left out of ancombc2 only") and counted in
+  notice W315; the other methods still test them, and the consensus counts
+  the methods that tested each taxon. This is what ANCOM-BC2 does itself with
+  structural zeros when it can: those taxa are not tested by its model.
+- R runs with `LANGUAGE=en`, so its messages no longer follow the language of
+  the machine.
+
+On the Atacama data, ANCOM-BC2 now runs on 28 taxa.
+
+### D68. Niche curves on a compositional reference (mode)
+
+Open point of D55: on the CLR scale, 54.5% of the taxa simulated as flat came
+out significant. When many taxa respond to a gradient, the geometric mean of
+the sample moves along it, and every flat taxon inherits that movement. The
+shift is the same for every taxon in a sample, so it can be estimated if the
+taxa that do not respond are the largest group with a common behaviour. This
+is the assumption, and the estimator, LinDA uses for the same bias in
+regression coefficients (Zhou et al. 2022): the mode across taxa.
+
+- `niche.reference: mode` (new default): fit the curves once on CLR, centre
+  each taxon's fitted values over samples, take in each sample the mean-shift
+  mode across taxa, subtract it from every taxon, then fit, test and bootstrap
+  as before. `clr` keeps the previous behaviour.
+- With fewer than 20 taxa the mode is not estimated; the run stays on CLR and
+  says so (W316). The manifest records the scale used
+  (`params.niche.reference`).
+
+Simulation (`benchmarks/niche_prediction_simulated.py --niche-only`, 10
+repetitions, 100 samples, 160 taxa of which 110 flat):
+
+| Measure | CLR | Mode |
+|---|---|---|
+| Flat taxa called responsive | 54.5% | 5.5% |
+| Responding taxa detected | 100% | 100% |
+| Optimum bias / RMSE | +0.07 / 0.44 | −0.01 / 0.37 |
+| Optimum / breadth interval coverage | 91% / 88% | 94% / 96% |
+| Type I error, null gradients (free, within blocks, whole blocks) | 5.0 / 5.5 / 4.5% | 5.7 / 5.6 / 5.0% |
+
+When most taxa respond (4 repetitions, no bootstrap): with 40% of the taxa
+flat, CLR called 78% of them responsive and the mode 6%; with 25% flat, 89%
+and 5%. The responding taxa had different shapes, so the flat ones were still
+the largest common group. The limit is a gradient to which most taxa respond
+**in the same way**; then no compositional method can tell which taxa are
+flat, and the curves describe change relative to that majority.
+
+### D69. Measurement error in the factor count and in the FDR null
+
+Two steps did not use the measurement-error correction (D17).
+
+- **The latent-factor count** read the uncorrected residual. Conditioning on an
+  error-prone variable leaves part of its effect, and that leftover is a
+  common direction across the responding taxa, so it was counted as a factor.
+  Removing that false factor took true associations with it. The count now
+  reads the corrected residual covariance, the same one the network is
+  selected on.
+- **The FDR null data** were the fitted part plus permuted residuals, with the
+  fitted part linear in the error-prone variable W. The corrected conditioning
+  over-corrects such a part and leaves correlations between the responding
+  taxa in the null. The fitted part is now built on error-free variables drawn
+  to match the error model (regression calibration plus the variance it
+  removes), so that the corrected conditioning removes it exactly. In a test
+  with reliability 0.67, the mean absolute correlation left in the null after
+  correction fell from 0.136 to 0.079 (pure noise: 0.04).
+
+Stress simulation (`benchmarks/stress_simulated.py`, method
+`corrected+latent`, pH effect 2, n = 200, 10 repetitions; reliability 0.82
+with error sd 0.5, 0.55 with error sd 1.0):
+
+| | Error sd 0.5, before | after | Error sd 1.0, before | after |
+|---|---|---|---|---|
+| Latent factors (truth 0) | 1.0 | 0.0 | 1.0 | 0.0 |
+| Conditional precision | 0.97 | 0.92 | 0.96 | 0.86 |
+| Conditional sensitivity | 0.56 | 0.74 | 0.60 | 0.66 |
+| pH pairs kept as conditional | 0.2 | 0.6 | 0.3 | 2.2 |
+| Estimated FDR / realized | 0.06 / 0.03 | 0.08 / 0.08 | 0.07 / 0.04 | 0.07 / 0.14 |
+
+The false factor had been removing part of the pH leftover by accident, at the
+cost of a quarter of the true edges. Without it the method finds more true
+edges (F1 0.71 → 0.82 at reliability 0.82, 0.74 → 0.75 at 0.55). At
+reliability 0.82 the estimated FDR now matches the realized one. At 0.55 the
+correction itself leaves a leak, which is a bias, not sampling noise, so no
+permutation null can count it (with the previous null the estimate was 0.05).
+Notice **W215** now reports any corrected variable whose reliability
+(1 − error variance / variance) is below 0.7. The base scenario without error
+is unchanged.
+
+### D70. Weak hidden drivers: the factor rule is kept
+
+Open question 12 (D63): a hidden driver acting on 12 of 100 taxa in the NorTA
+benchmark was never counted as a latent factor. Whether a lower threshold could
+catch it was measured on the saved data sets
+(`benchmarks/results/independent/`) and on the own simulator without any
+driver, with the statistics of the rule: the leading eigenvalue against the
+99% permutation quantile, and its bias-corrected population value ℓ.
+
+| Data | Ratio to the null | ℓ |
+|---|---|---|
+| NorTA, hidden driver (10 data sets) | 0.91–1.36 (median 1.15) | 1.8–3.3 |
+| NorTA, no hidden driver (20) | 0.82–1.01 | 1.8–2.0 |
+| Own simulator, no driver, n 100–400, 40 or 100 taxa (30) | 1.11–1.62 | 2.3–3.8 |
+| Rule (D23) | ≥ 1.5 | ≥ 4 |
+
+A sparse association network with no driver at all already lifts the leading
+eigenvalue as far as the NorTA driver does, so no threshold on these
+statistics separates the two: a lower one would remove true network structure
+in data without any driver. The rule is kept. The cost of missing the weak
+driver was measured in D63: 1.9 of its 66 pairs kept as direct (SPIEC-EASI MB
+7, Spearman 27). In the gLV data sets the leading eigenvalue is high in every
+scenario, with or without the hidden driver (ratio 1.6–4.0, ℓ 3.2–8.8): the
+dynamics create community-wide structure that no eigenvalue rule can tell
+from a driver either.
+
 ## Open methodological questions
 
 1. **λ per network.** Each network picks its λ by StARS separately. Comparing
@@ -1579,10 +1707,10 @@ to 4.6 times longer (ACVD 19 s to 87 s per target, IBDMDB 36 s to 79 s).
     change modelled directly (instead of a range) may do better.
 11. **Fold assignment in prediction.** Solved (D66): the cross-validation is
     repeated over seeded assignments and the tables report the spread.
-12. **Weak hidden drivers.** A driver acting on about 12% of the taxa is not
-    found by the factor rule (D63). Whether a lower population-eigenvalue
-    threshold can catch it without creating false factors needs its own
-    simulation.
+12. **Weak hidden drivers.** Answered (D70): a driver acting on about 12% of
+    the taxa lifts the residual eigenvalues no more than a sparse network
+    without any driver, so no threshold can catch it without creating false
+    factors. The rule is kept; the measured cost is small (1.9 of 66 pairs).
 
 ## Roadmap step 5 results (own simulator, favorable scenario)
 

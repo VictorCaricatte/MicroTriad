@@ -48,16 +48,29 @@ outside the dated folder.
 | `05_network/knockoff_edges.tsv` | taxon pair | `w_ab`, `w_ba`, `threshold_a`, `threshold_b`, `draw_frequency`, `selected`, `target_fdr`, `rule` |
 | `05_network/differential_network.tsv` | taxon pair | `freq_group_1`, `freq_group_2`, `difference`, `p_value`, `q_value`, `change`, partial correlation per group |
 | `04_differential/differential.tsv` | taxon × contrast × method | effect, standard error, p-value and q-value of that method |
-| `04_differential/differential_removed.tsv` | sample or taxon left out | `id`, `kind` (sample or taxon), `reason` (no metadata, no reads, missing block) |
+| `04_differential/differential_removed.tsv` | sample or taxon left out | `id`, `kind` (sample or taxon), `reason` (no metadata, no reads, missing block; or left out of ANCOM-BC2 only, W315) |
 | `04_differential/differential_consensus.tsv` | taxon × contrast | `n_methods`, `n_significant`, `direction_agreement`, `median_effect`, `methods_significant`, `consensus`, `direction` |
 | `03_diversity/alpha_coverage.tsv` | sample × q (× domain) | `n`, `singletons`, `doubletons`, `coverage_observed`, `target_coverage`, `m` (size at that coverage), `method` (rarefaction, observed, extrapolation), `estimate` with `ci_low`/`ci_high`, `observed`, `asymptotic` with its interval |
 | `03_diversity/beta/permanova_<metric>.tsv` | term | `df`, `r2`, `pseudo_f`, `p_value`, `permutation_scheme` |
 | `06_modules/centrality.tsv` | taxon | `module`, `degree`, `strength`, `within_module_z`, `participation`, `betweenness`, `closeness`, `role`, `keystone_candidate` |
-| `09_niche/niche.tsv` | taxon × variable | `shape`, `optimum_status`, `optimum`, `breadth` (with intervals), `q_value` |
+| `09_niche/niche.tsv` | taxon × variable | `shape`, `optimum_status`, `optimum`, `breadth` (with intervals), `q_value`; curves on the scale set by `niche.reference` (`params.niche` in the manifest) |
 | `10_prediction/prediction.tsv` | target × model × metric | `pooled` (mean over fold assignments) and `pooled_sd`, `gain` with its interval (`gain_low`, `gain_high`) and range over assignments (`gain_min`, `gain_max`), `community_adds_information` |
 | `10_prediction/prediction_folds.tsv` | target × model × metric × repeat × fold | `value`, `n_test`, `blocks_test` |
 | `08_function/taxon_function.tsv` | taxon × function | `carrier`, `contribution_share`, `rho` and `q_value` with and without the unclassified stratum, `unclassified_share`, `outcome` |
 | `08_function/redundancy.tsv` | function | `n_contributors`, `effective_q1`, `effective_q2`, `top_taxon`, `top_share`, `single_taxon` |
+
+### The `masked` column of `edges.tsv`
+
+`masked` is `true` when the pair is selected in fewer than 80% of the
+subsamples of the **marginal** network (`freq_marginal < 0.8`). It is filled
+in for every edge, whatever its class:
+
+| Class | What `masked = true` means |
+|---|---|
+| `conditional` | The association appears only once the environment is accounted for: the environment hid it (for example two taxa that co-vary but respond in opposite ways to pH). Read these with care: a partial correlation can also be created by conditioning. |
+| `latent_mediated` | The pair reached 80% only once the environment was accounted for, and dropped to 30% or less once the latent factors were also removed: the environment hid a link that the unmeasured drivers explain. |
+| `indeterminate` | The pair reached 80% only once the environment was accounted for, and ended between 30% and 80% in the final network. |
+| `environment_mediated` | Never `true`: an edge enters the table only when some network reaches 80%, and for this class that can only be the marginal one. |
 
 Every notice raised during the run is in `manifest.json` (`notices`) and in
 section 2 of the report. See [messages](../codes.md).

@@ -67,7 +67,7 @@ factors) give each edge its class. Options:
 |---|---|
 | `response: spline` | Curved responses to the environment |
 | `latent_factors`, `latent_method` | Unmeasured drivers by PCA or a joint sparse + low-rank model |
-| `error_sd` (dictionary) | Measurement-error correction of conditioning variables |
+| `error_sd` (dictionary) | Measurement-error correction of conditioning variables; below a reliability of 0.7 part of the effect remains (W215, D69) |
 | `subsampling: complementary` | Conservative mode: far fewer false edges, less power |
 | `fdr_null_sets` | Empirical false discovery rate (`fdr` column) |
 | `attribution`, `sensitivity` | What explains each mediated edge; class stability under other choices |
@@ -108,7 +108,10 @@ module may be that module, not a hidden driver (W213).
 `niche:` fits a penalized spline for each network taxon along each gradient
 and reports shape, optimum and breadth with bootstrap intervals. The optimum
 is reported only when it lies inside the sampled range. On the CLR scale a
-taxon can look responsive because the others change (D55).
+taxon can look responsive because the others change (D55); by default
+(`reference: mode`) that shared shift is estimated as the mode across taxa and
+removed, which brought the flat taxa called responsive in simulation from
+54.5% to 5.5% (D68). With fewer than 20 taxa the CLR scale is kept (W316).
 
 ## Prediction of the environment
 
@@ -128,7 +131,9 @@ and an ALDEx2-style test, optionally ANCOM-BC2, MaAsLin 3 and the R LinDA. A
 taxon is reported when at least `min_agree` methods agree; p-values are never
 combined. The consensus kept the FDR at or below 0.042 in every simulated
 scenario (D52). A group nested in blocks is tested with the blocks as clusters
-(W115, D57).
+(W115, D57). ANCOM-BC2 cannot fit a taxon whose non-zero samples all sit in
+one group (it fits only non-zero values); such taxa are left out of ANCOM-BC2
+alone and listed in `differential_removed.tsv` (W315, D67).
 
 ## Function
 

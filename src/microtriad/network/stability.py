@@ -132,15 +132,21 @@ MAX_LATENT = 10
 _RELIABILITY_FLOOR = 0.05
 
 
+def true_covariance(s_ww: np.ndarray, error_var: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Covariance of the error-free variables, S_ww - diag(error_var), with its eigenvalues
+    floored at a share of the smallest eigenvalue of S_ww; returns it and its inverse."""
+    vals, vecs = np.linalg.eigh(s_ww - np.diag(error_var))
+    vals = np.maximum(vals, _RELIABILITY_FLOOR * np.linalg.eigvalsh(s_ww).min())
+    return (vecs * vals) @ vecs.T, (vecs / vals) @ vecs.T
+
+
 def corrected_pseudodata(z: np.ndarray, env: np.ndarray, error_var: np.ndarray) -> np.ndarray:
     m = len(z)
     zc, wc = z - z.mean(axis=0), env - env.mean(axis=0)
     varying = wc.std(axis=0) > 0
     wc, error_var = wc[:, varying], np.asarray(error_var, dtype=float)[varying]
     s_zz, s_zw, s_ww = zc.T @ zc / m, zc.T @ wc / m, wc.T @ wc / m
-    vals, vecs = np.linalg.eigh(s_ww - np.diag(error_var))
-    vals = np.maximum(vals, _RELIABILITY_FLOOR * np.linalg.eigvalsh(s_ww).min())
-    s_xx_inv = (vecs / vals) @ vecs.T
+    _, s_xx_inv = true_covariance(s_ww, error_var)
     s_cond = s_zz - s_zw @ s_xx_inv @ s_zw.T
     vals, vecs = np.linalg.eigh((s_cond + s_cond.T) / 2)
     keep = vals > 1e-10 * max(vals.max(), 1e-300)

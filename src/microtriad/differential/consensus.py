@@ -26,7 +26,12 @@ from microtriad.differential.design import (
     empty_removed,
 )
 from microtriad.differential.linda import linda
-from microtriad.differential.r_methods import R_METHODS, run_r_methods
+from microtriad.differential.r_methods import (
+    ANCOMBC2_SKIP_REASON,
+    R_METHODS,
+    ancombc2_untestable,
+    run_r_methods,
+)
 from microtriad.errors import ConfigError, DataError, Notice
 
 NATIVE_METHODS = ("linda", "ancombc", "aldex2")
@@ -270,6 +275,10 @@ def differential_abundance(
         frames.append(raw)
         flags.append(pd.Series(True, index=raw.index))
     if r_methods:
+        if "ancombc2" in r_methods:
+            left_out = ancombc2_untestable(table, design, clusters)
+            if len(left_out) < table.shape[1]:
+                removed.append(_removed(left_out, "taxon", ANCOMBC2_SKIP_REASON))
         raw_r, r_notices = run_r_methods(
             table,
             design,

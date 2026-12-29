@@ -75,6 +75,7 @@ entry of a code (for example `microtriad explain W115`).
 | W212 | Conditioning on the past (AR(1)): persistence and the samples used only as lags | Informative: the edges describe changes between consecutive samples. |
 | W213 | A latent factor loads mainly on the taxa of one module: a dense module can look like a hidden driver | Check that module with `latent_factors: 0`. |
 | W214 | `network.target_fdr`: the q-values of the stability selection are a ranking on compositional data, not an FDR guarantee | Read `within_target_fdr` as a priority; use knockoffs for a guarantee. |
+| W215 | Measurement-error correction with a reliability below 0.7 (error variance above 30% of the variable's variance): part of the variable's effect remains, and the empirical FDR does not count it | Read conditional edges between taxa that respond to that variable with caution; measure the variable better or replicate the measurement. |
 
 ## Notices of the additional analyses
 
@@ -94,3 +95,5 @@ entry of a code (for example `microtriad explain W115`).
 | W312 | A given coverage is reached only beyond twice the size of some samples | Extrapolated q = 0 may be strongly biased there; lower `diversity.coverage` or use `auto`. |
 | W313 | Coverage-standardized Hill numbers skipped for non-integer orders | Use integer orders (0, 1, 2) in `diversity.hill_q` for those estimates. |
 | W314 | A beta-diversity distance is zero between every pair of samples; that metric was skipped | Expected for presence-absence distances (Jaccard, unweighted UniFrac) when every sample has every taxon; use an abundance-based metric. |
+| W315 | Taxa left out of ANCOM-BC2 only: their non-zero samples cannot fit its model (for example reads in one group only, a structural zero) | Informative: the other methods still test them; read them in `differential_removed.tsv` and check their prevalence per group. |
+| W316 | Niche curves stay on the CLR scale: too few taxa (fewer than 20) to estimate the compositional shift along the gradient | Read a curve as relative to the other taxa; a flat taxon can look responsive when many taxa respond. |

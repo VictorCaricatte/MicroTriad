@@ -60,7 +60,9 @@ def log_means(x: np.ndarray, kinds: list[str], params: np.ndarray) -> np.ndarray
     return np.column_stack(cols) + 6.0
 
 
-def niche_rep(rep: int, n: int, bootstrap: int, permutations: int) -> list[dict[str, object]]:
+def niche_rep(
+    rep: int, n: int, bootstrap: int, permutations: int, reference: str = "mode"
+) -> list[dict[str, object]]:
     rng = np.random.default_rng(1000 + rep)
     rows: list[dict[str, object]] = []
     kinds, params = niche_truth(rng, null=False)
@@ -70,10 +72,14 @@ def niche_rep(rep: int, n: int, bootstrap: int, permutations: int) -> list[dict[
     idx = [f"s{i}" for i in range(n)]
     z = clr(pd.DataFrame(counts, index=idx, columns=taxa))
     meta = pd.DataFrame({"x": x}, index=idx)
-    table = niche_curves(z, meta, ["x"], n_bootstrap=bootstrap, seed=rep).table.set_index("taxon")
+    table = niche_curves(
+        z, meta, ["x"], n_bootstrap=bootstrap, reference=reference, seed=rep
+    ).table.set_index("taxon")
     true_logmu = log_means(GRID, kinds, params)
     true_clr = true_logmu - true_logmu.mean(axis=1, keepdims=True)
-    t_opt, t_breadth = optimum_and_breadth(true_clr, GRID)
+    # the target of the fit: the CLR curve, or the absolute (log-mean) curve with the mode reference
+    target = true_clr if reference == "clr" else true_logmu
+    t_opt, t_breadth = optimum_and_breadth(target, GRID)
     for j, taxon in enumerate(taxa):
         row = table.loc[taxon]
         kind = kinds[j]
@@ -108,7 +114,14 @@ def niche_rep(rep: int, n: int, bootstrap: int, permutations: int) -> list[dict[
         meta0 = pd.DataFrame({"x": x0}, index=idx)
         blocks = None if design == "free" else np.repeat(np.arange(n // 5), 5)
         null = niche_curves(
-            z0, meta0, ["x"], blocks=blocks, n_permutations=permutations, n_bootstrap=0, seed=rep
+            z0,
+            meta0,
+            ["x"],
+            blocks=blocks,
+            n_permutations=permutations,
+            n_bootstrap=0,
+            reference=reference,
+            seed=rep,
         ).table
         rows.append(
             {
@@ -234,12 +247,19 @@ def main() -> None:
     parser.add_argument("--jobs", type=int, default=-1)
     parser.add_argument("--atacama", type=Path, default=None)
     parser.add_argument("--out", type=Path, default=Path("benchmarks/results/niche_prediction.tsv"))
+    parser.add_argument("--reference", choices=["mode", "clr"], default="mode")
+    parser.add_argument("--niche-only", action="store_true", help="skip the prediction part")
     args = parser.parse_args()
     niche_rows = Parallel(n_jobs=args.jobs)(
-        delayed(niche_rep)(r, args.n, args.bootstrap, args.permutations) for r in range(args.reps)
+        delayed(niche_rep)(r, args.n, args.bootstrap, args.permutations, args.reference)
+        for r in range(args.reps)
     )
-    pred_rows = Parallel(n_jobs=args.jobs)(
-        delayed(prediction_rep)(r, args.rf_reps, args.bootstrap) for r in range(args.reps)
+    pred_rows = (
+        []
+        if args.niche_only
+        else Parallel(n_jobs=args.jobs)(
+            delayed(prediction_rep)(r, args.rf_reps, args.bootstrap) for r in range(args.reps)
+        )
     )
     niche = pd.DataFrame([r for rows in niche_rows for r in rows])
     pred = pd.DataFrame([r for rows in pred_rows for r in rows])
@@ -281,6 +301,8 @@ def main() -> None:
     print("Null gradients: type-I error at alpha 0.05 and share of runs with any FDR discovery")
     nulls = niche[niche["scenario"].str.startswith("null")]
     print(nulls.groupby("scenario")[["type_one_error", "any_discovery"]].mean().round(3))
+    if pred.empty:
+        return
     print("Prediction (pooled out-of-fold R2; share of runs where the community adds information)")
     print(
         pred.groupby(["scenario", "validation", "covariates", "model"])[

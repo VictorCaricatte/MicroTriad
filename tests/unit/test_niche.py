@@ -151,7 +151,9 @@ def test_few_distinct_values_gives_notice() -> None:
     z, meta = _gradient_data()
     meta["coarse"] = np.round(meta["x"] / 3)
     res = niche_curves(z, meta, ["coarse", "x"], n_bootstrap=0)
-    assert [n.code for n in res.notices] == ["W304"]
+    # W316: four taxa are too few for the compositional reference, so the CLR scale is kept
+    assert [n.code for n in res.notices] == ["W316", "W304"]
+    assert res.params["reference"] == "clr"
     assert set(res.table["variable"]) == {"x"}
 
 
@@ -213,3 +215,47 @@ def test_same_result_for_any_n_jobs() -> None:
     a = niche_curves(z, meta, ["x"], n_jobs=1, **kw).table  # type: ignore[arg-type]
     b = niche_curves(z, meta, ["x"], n_jobs=2, **kw).table  # type: ignore[arg-type]
     pd.testing.assert_frame_equal(a, b)
+
+
+def _compositional_data(
+    n: int = 120, seed: int = 0
+) -> tuple[pd.DataFrame, pd.DataFrame, list[str]]:
+    """40 taxa: 24 with flat absolute abundance, 16 rising together along x. On the CLR scale the
+    geometric mean rises with x, so the flat taxa seem to decline."""
+    from microtriad.preprocess import clr
+
+    rng = np.random.default_rng(seed)
+    x = rng.uniform(0, 10, n)
+    flat = [f"flat{j}" for j in range(24)]
+    rising = [f"rise{j}" for j in range(16)]
+    logmu = np.column_stack(
+        [np.full(n, 5.0) + rng.normal(0, 0.3, n) for _ in flat]
+        + [3.0 + 0.4 * x + rng.normal(0, 0.3, n) for _ in rising]
+    )
+    prob = np.exp(logmu) / np.exp(logmu).sum(axis=1, keepdims=True)
+    counts = np.vstack([rng.multinomial(20000, row) for row in prob])
+    idx = [f"s{i}" for i in range(n)]
+    z = clr(pd.DataFrame(counts, index=idx, columns=flat + rising))
+    return z, pd.DataFrame({"x": x}, index=idx), flat
+
+
+def test_mode_reference_removes_the_compositional_shift() -> None:
+    z, meta, flat = _compositional_data()
+    on_clr = niche_curves(z, meta, ["x"], n_bootstrap=0, reference="clr").table.set_index("taxon")
+    on_mode = niche_curves(z, meta, ["x"], n_bootstrap=0).table.set_index("taxon")
+    rising = [t for t in z.columns if t not in flat]
+    assert (on_clr.loc[flat, "q_value"] <= 0.05).mean() > 0.9  # the artefact
+    assert (on_mode.loc[flat, "q_value"] <= 0.05).mean() <= 0.15
+    assert (on_mode.loc[rising, "q_value"] <= 0.05).all()
+    assert (on_mode.loc[rising, "shape"] == INCREASING).all()
+    curves = fitted_curves(z, meta, "x", grid_size=20)
+    spread = curves[curves["taxon"].isin(flat)].groupby("taxon")["fitted"].agg(np.ptp)
+    assert spread.median() < 0.3
+
+
+def test_reference_must_be_known() -> None:
+    z, meta = _gradient_data()
+    with pytest.raises(ConfigError, match="C001"):
+        niche_curves(z, meta, ["x"], reference="alr")  # type: ignore[arg-type]
+    with pytest.raises(ConfigError, match="C001"):
+        fitted_curves(z, meta, "x", reference="alr")  # type: ignore[arg-type]

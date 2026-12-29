@@ -133,6 +133,7 @@ niche:                               # response curve of each network taxon alon
   covariates: []                     # adjusted for linearly
   smoothing: reml                    # reml | gcv
   test: auto                         # auto (F; permutation with blocks) | f | permutation
+  reference: mode                    # mode (remove the compositional shift) | clr
   # n_permutations: 499              # 199 / 499 / 1999 by profile
   # n_bootstrap: 200                 # intervals of optimum and breadth: 50 / 200 / 500
 

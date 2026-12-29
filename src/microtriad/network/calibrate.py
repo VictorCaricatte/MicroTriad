@@ -1,5 +1,11 @@
 """Empirical FDR: null data = fitted part + residuals permuted per taxon within blocks,
-solved at the observed λ on the same subsamples. Measures sampling noise only."""
+solved at the observed λ on the same subsamples. Measures sampling noise only.
+
+With measurement error (decision D69) the fitted part is built on error-free variables drawn to
+match the error model, X* = E[X | W] + V with Cov(X*) = Cov(X*, W) = S_xx (regression calibration
+plus the variance it removes), times the corrected coefficients S_xx⁻¹ S_xz. The corrected
+conditioning then removes it exactly, as it removes the environment from the observed data; a
+fitted part linear in W would be over-corrected and leave spurious edges in the null."""
 
 from __future__ import annotations
 
@@ -9,7 +15,13 @@ from collections.abc import Sequence
 import numpy as np
 from joblib import Parallel, delayed
 
-from microtriad.network.stability import Latent, remove_factors, residualize, select_edges
+from microtriad.network.stability import (
+    Latent,
+    remove_factors,
+    residualize,
+    select_edges,
+    true_covariance,
+)
 
 
 def _permute_within(
@@ -27,6 +39,23 @@ def _permute_within(
     return out
 
 
+def _error_free_fit(
+    z: np.ndarray, env: np.ndarray, error_var: np.ndarray, rng: np.random.Generator
+) -> np.ndarray:
+    """Fitted environmental part of z on error-free variables drawn to match the error model."""
+    m = len(z)
+    zc, wc = z - z.mean(axis=0), env - env.mean(axis=0)
+    varying = wc.std(axis=0) > 0
+    wc, ev = wc[:, varying], np.asarray(error_var, dtype=float)[varying]
+    s_ww, s_wz = wc.T @ wc / m, wc.T @ zc / m
+    s_xx, s_xx_inv = true_covariance(s_ww, ev)
+    calibrated = wc @ np.linalg.solve(s_ww, s_xx)
+    rest = s_xx - s_xx @ np.linalg.solve(s_ww, s_xx)
+    vals, vecs = np.linalg.eigh((rest + rest.T) / 2)
+    draw = rng.standard_normal((m, len(vals))) * np.sqrt(np.maximum(vals, 0.0)) @ vecs.T
+    return z.mean(axis=0) + (calibrated + draw) @ (s_xx_inv @ s_wz)
+
+
 def null_data(
     z: np.ndarray,
     env: np.ndarray,
@@ -34,9 +63,15 @@ def null_data(
     seed: Sequence[int],
     keys: Sequence[str],
     groups: np.ndarray | None = None,
+    error_var: np.ndarray | None = None,
 ) -> np.ndarray:
-    residual = remove_factors(residualize(z, env), n_latent)
+    plain = residualize(z, env)
+    residual = remove_factors(plain, n_latent)
     fitted = z - residual
+    if error_var is not None and np.any(np.asarray(error_var) > 0):
+        factors = plain - residual
+        rng = np.random.default_rng([*seed, zlib.crc32(b"error-free")])
+        fitted = _error_free_fit(z, env, error_var, rng) + factors
     streams = [np.random.default_rng([*seed, zlib.crc32(k.encode())]) for k in keys]
     return fitted + _permute_within(residual, groups, streams)
 
@@ -72,7 +107,10 @@ def null_frequencies(
         path = np.append(path, lambda_)
     labels = None if groups is None else np.asarray(groups)
     names = [str(k) for k in (keys if keys is not None else range(z.shape[1]))]
-    nulls = [null_data(z, env, n_latent, (seed, 7919, b), names, labels) for b in range(n_sets)]
+    nulls = [
+        null_data(z, env, n_latent, (seed, 7919, b), names, labels, error_var)
+        for b in range(n_sets)
+    ]
     jobs = [(b, s) for b in range(n_sets) for s in subsamples]
     if n_jobs == 1:
         results = (

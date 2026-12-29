@@ -58,9 +58,12 @@ three raw files in `prepare_summary.json`.
 ## Results (run of 28-12-2026)
 
 Full results, with figures, are written to the local folder
-`Resultados/acvd/28-12-2026_acvd/`. The run repeats that of 24-12-2026 with the
+`Resultados/acvd/29-12-2026_acvd/`. The run repeats that of 24-12-2026 with the
 current code; every table is identical except the prediction, now repeated
-over five fold assignments (D66). In short (385 samples, 275 in the network,
+over five fold assignments (D66). Run again on 29-12-2026 after D67 and D68:
+every table identical except the niche curves, now on the mode reference
+(9 responses in 870 tests instead of 8: age 2, HDL 5, triglycerides 2, LDL 0,
+BMI 0). In short (385 samples, 275 in the network,
 174 species, 10 min 17 s on 20 cores):
 
 - **Network.** 189 edges: 55 conditional (estimated FDR 0.10), 66

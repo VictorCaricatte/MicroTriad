@@ -4,6 +4,34 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- ANCOM-BC2 (`differential.r_methods`) no longer stops for a whole run when a
+  taxon has reads in one group only: such taxa cannot be fitted on their
+  non-zero samples and are left out of ANCOM-BC2 alone, listed in
+  `differential_removed.tsv` and counted in the new notice W315 (D67). On the
+  Atacama soils data ANCOM-BC2 had been skipped; it now runs on 28 of 39 taxa.
+  R messages are in English whatever the language of the machine.
+- With `error_sd`, the latent-factor count now reads the corrected residual
+  covariance, and the empirical FDR null is built on error-free variables
+  drawn to match the error model (D69). Before, the leftover of a noisy
+  variable was counted as a latent factor, which removed a quarter of the
+  true edges in simulation.
+
+### Changed
+- Niche curves remove the compositional shift along the gradient by default
+  (`niche.reference: mode`; D68): in simulation the flat taxa called
+  responsive fell from 54.5% to 5.5%, with no loss of power. `reference: clr`
+  keeps the previous behaviour; with fewer than 20 taxa the CLR scale is kept
+  (new notice W316).
+
+### Added
+- Notice W215: a measurement-error correction with a reliability below 0.7
+  leaves part of the variable's effect, which the empirical FDR does not
+  count (D69).
+- Documentation: what `masked` means for each edge class
+  (`docs/guide/outputs.md`); decision D70 on weak hidden drivers (the factor
+  rule is kept: no threshold separates them from network structure).
+
 ## [0.1.0] - 28-12-2026
 
 First public release (alpha): the method, the command line, the Python API and
