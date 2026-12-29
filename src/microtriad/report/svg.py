@@ -24,6 +24,9 @@ FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif"
 CLASS_COLORS = 3
 PANEL_MIN_EDGES = 120
 CHAR_WIDTH = 0.56
+# Up to this many nodes, labels avoid every node; above it, only the labelled ones
+# (in a dense layout every place is near some node, and most labels would be lost).
+LABEL_AVOIDS_ALL_NODES = 80
 
 
 def class_key(k: int) -> str:
@@ -591,7 +594,8 @@ def _network_panel(
         )
     hubs = [int(k) for k in np.argsort(-degree, kind="stable")[:labels] if degree[k] > 0]
     cands = [(float(px[k]), float(py[k]), radii[k], _node_label(names, used[k])) for k in hubs]
-    nodes = [(float(px[k]), float(py[k]), radii[k]) for k in range(len(used))]
+    avoid = range(len(used)) if len(used) <= LABEL_AVOIDS_ALL_NODES else hubs
+    nodes = [(float(px[k]), float(py[k]), radii[k]) for k in avoid]
     for tx, ty, anchor, text in place_labels(cands, 11, box, nodes):
         out.append(
             f"<text class='mt-ink mt-halo' x='{tx:.1f}' y='{ty + 4:.1f}' font-size='11' "

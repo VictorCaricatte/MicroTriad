@@ -13,6 +13,7 @@ from microtriad.report.svg import (
     GRID,
     INK,
     INK_2,
+    LABEL_AVOIDS_ALL_NODES,
     NEUTRAL,
     SLOTS,
     Band,
@@ -441,12 +442,13 @@ def _panel(ax, fig, used, pairs, pos, edges, order, focus, names, labels) -> Non
     ax.set_xlim(-0.03, 1.03)
     ax.set_ylim(-0.03, 1.03)
     ax.set_aspect("equal")
-    hubs = [k for k in np.argsort(-degree, kind="stable")[:labels] if degree[k] > 0]
+    hubs = [int(k) for k in np.argsort(-degree, kind="stable")[:labels] if degree[k] > 0]
     cands = [
         (float(pos[k, 0]), float(pos[k, 1]), float(radius[k]), (names or {}).get(used[k], used[k]))
         for k in hubs
     ]
-    nodes = [(float(pos[k, 0]), float(pos[k, 1]), float(radius[k])) for k in range(len(used))]
+    avoid = range(len(used)) if len(used) <= LABEL_AVOIDS_ALL_NODES else hubs
+    nodes = [(float(pos[k, 0]), float(pos[k, 1]), float(radius[k])) for k in avoid]
     _place(ax, fig, cands, 7.5 if focus else 8, nodes)
 
 

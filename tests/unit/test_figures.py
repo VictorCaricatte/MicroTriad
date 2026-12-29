@@ -76,6 +76,14 @@ def test_dense_networks_are_drawn_as_one_panel_per_class():
     assert "class='mt-ctx'" in four and "class='mt-ctx'" not in one
 
 
+def test_dense_panels_still_get_labels():
+    # 232 nodes: labels may cross small nodes, so most hubs keep a label.
+    nodes, edges = _edges(900, n_nodes=232)
+    assert len(nodes) > svg.LABEL_AVOIDS_ALL_NODES
+    four = svg.network_figure(nodes, edges, ORDER, title="Net")
+    assert four.count("mt-ink mt-halo") >= 4 * 3
+
+
 @pytest.mark.parametrize("edges", [40, svg.PANEL_MIN_EDGES + 20])
 def test_png_network_renders(edges):
     nodes, data = _edges(edges)

@@ -24,6 +24,10 @@ docker run --rm -v "$PWD:/data" -w /data microtriad-qiime2 qiime microtriad netw
 The container sees only the mounted folder. Keep the data, `config.yaml` and
 the output folder inside it, with paths relative to `config.yaml`.
 
+The container runs in UTC unless told otherwise, and result folders are named
+by the date: add `-e TZ=<your time zone>` (for example `-e
+TZ=America/Sao_Paulo`) to `docker run` to name them by the local date.
+
 A run is exactly reproducible in one environment: the same seed, data and
 package versions (`requirements.lock`, or one Docker image) give the same
 tables. Across package versions, point estimates stay identical but Monte

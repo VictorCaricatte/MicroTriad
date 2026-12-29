@@ -6,7 +6,11 @@ from typer.testing import CliRunner
 
 from microtriad.cli import app
 
-runner = CliRunner()
+# Plain text whatever the terminal: CI services such as GitHub Actions make Rich
+# (Typer's help formatter) add colour codes, which split words like "--profile".
+runner = CliRunner(
+    env={"NO_COLOR": "1", "FORCE_COLOR": None, "GITHUB_ACTIONS": None, "TERM": "dumb"}
+)
 
 
 def test_init_validate_run(tmp_path, project_data):

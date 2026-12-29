@@ -64,23 +64,26 @@ def test_q_values_are_monotone_and_bounded():
 
 
 def test_fdr_is_low_with_a_real_network_and_high_without_one():
-    real = simulate(n=200, effect=0, seed=4)
-    noise = simulate(n=200, edges=0, effect=0, seed=4)
-    out = {}
-    for name, sim in (("real", real), ("noise", noise)):
-        counts, _ = filter_prevalence(sim.counts)
-        res = classify_edges(
-            clr(counts), sim.environment, n_subsamples=20, latent_factors=0, fdr_null_sets=4
-        )
-        out[name] = res
-    real_res = out["real"]
-    assert real_res.params["fdr_conditional"] < 0.35
-    cond = real_res.edges[real_res.edges.edge_class == CONDITIONAL]
-    assert cond["fdr"].between(0, 1).all()
-    noise_res = out["noise"]
-    called = (noise_res.edges.edge_class == CONDITIONAL).sum()
-    assert called == 0 or noise_res.params["fdr_conditional"] >= 0.5
-    assert "W203" in [n.code for n in real_res.notices]
+    # Without a network only 1-4 edges are called, so the FDR estimate of one
+    # data set ranges from about 0.2 to 1; the property is read over four seeds.
+    real_fdr, noise_fdr, notices = [], [], []
+    for seed in range(4):
+        for edges, store in ((None, real_fdr), (0, noise_fdr)):
+            extra = {} if edges is None else {"edges": edges}
+            sim = simulate(n=200, effect=0, seed=seed, **extra)
+            counts, _ = filter_prevalence(sim.counts)
+            res = classify_edges(
+                clr(counts), sim.environment, n_subsamples=20, latent_factors=0, fdr_null_sets=4
+            )
+            called = res.edges[res.edges.edge_class == CONDITIONAL]
+            assert called["fdr"].between(0, 1).all()
+            if len(called):
+                store.append(res.params["fdr_conditional"])
+            if edges is None:
+                notices += [n.code for n in res.notices]
+    assert max(real_fdr) < 0.35
+    assert np.mean(noise_fdr) >= 0.45 and np.mean(noise_fdr) > 3 * np.mean(real_fdr)
+    assert "W203" in notices
 
 
 def test_fdr_can_be_switched_off():

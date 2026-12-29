@@ -33,7 +33,11 @@ def test_default_scenario_is_unchanged():
     digest = hashlib.sha256(
         sim.counts.to_numpy().tobytes() + sim.environment.to_numpy().tobytes()
     ).hexdigest()
-    assert digest.startswith("e2e4813922b65107")
+    # numpy does not promise the same random stream across versions: the
+    # multinomial draws of numpy 2.2 (the last series for Python 3.10) differ
+    # from those of numpy 2.5 and 2.6. Any change to the simulator changes both.
+    known = {"e2e4813922b65107": "numpy 2.5 and 2.6", "0a0781b70a919203": "numpy 2.2"}
+    assert digest[:16] in known, digest
     assert sim.hidden_pairs == frozenset() and sim.hidden_responders == ()
     pd.testing.assert_frame_equal(sim.environment, sim.true_environment)
 

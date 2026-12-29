@@ -100,6 +100,10 @@ docker run --rm -v "$PWD/my_project:/work" microtriad run config.yaml
 The container only sees the mounted folder: keep the data, `config.yaml` and
 the output folder inside it, with paths relative to `config.yaml`.
 
+The container runs in UTC unless told otherwise, and result folders are named
+by the date: add `-e TZ=<your time zone>` (for example `-e
+TZ=America/Sao_Paulo`) to `docker run` to name them by the local date.
+
 A second image adds the QIIME 2 plugin:
 
 ```bash

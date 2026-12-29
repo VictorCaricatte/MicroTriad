@@ -13,7 +13,16 @@ columns of the result tables may still change before 1.0.
 ### Release
 - Documentation site published to GitHub Pages (`.github/workflows/docs.yml`).
 - Releases published to PyPI by trusted publishing
-  (`.github/workflows/release.yml`); steps in `RELEASING.md`.
+  (`.github/workflows/release.yml`); steps in `RELEASING.md`. The site is
+  deployed only when the repository variable `PAGES_ENABLED` is `true`.
+- First runs on GitHub Actions fixed: type annotations for numpy 2.6; a test
+  module that imported another (failed when pytest is not run as
+  `python -m pytest`); command-line help tests read colour codes that Rich
+  adds on CI; the simulator digest test accepts the random streams of numpy
+  2.2 (Python 3.10) and of numpy 2.5–2.6; the test that the FDR estimate is
+  high without a network now averages four data sets, because one data set
+  with 1–4 false edges gives estimates from about 0.2 to 1. CI also installs
+  the `biom` extra, so the HDF5 BIOM tests run.
 
 ### Added
 - Repository layout following specification section 4.3.
